@@ -1,0 +1,97 @@
+{
+  "info": {
+    "name": "Microservices Integration Tests",
+    "schema": "https://getpostman.com"
+  },
+  "item": [
+    {
+      "name": "1. Создать пользователя",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test(\"Пользователь успешно создан (201)\", function () {",
+              "    pm.response.to.have.status(201);",
+              "});",
+              "var jsonData = pm.response.json();",
+              "pm.collectionVariables.set(\"userId\", jsonData.id);"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{"key": "Content-Type", "value": "application/json"}],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"name\": \"Иван Иванов\", \"email\": \"ivan@example.com\"}"
+        },
+        "url": "http://127.0.0"
+      }
+    },
+    {
+      "name": "2. Создать заказ (Успех + Время отклика)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "// Сценарий 1: Успех запроса данных пользователя сервисом заказов",
+              "pm.test(\"Заказ создан и данные пользователя подтянулись\", function () {",
+              "    pm.response.to.have.status(201);",
+              "    var jsonData = pm.response.json();",
+              "    pm.expect(jsonData.user.name).to.eql(\"Иван Иванов\");",
+              "    pm.expect(jsonData.user.id).to.eql(pm.collectionVariables.get(\"userId\"));",
+              "});",
+              "",
+              "// Сценарий 3: Проверка времени отклика между сервисами",
+              "pm.test(\"Время отклика межсервисного запроса < 500 мс\", function () {",
+              "    pm.expect(pm.response.responseTime).to.be.below(500);",
+              "});"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{"key": "Content-Type", "value": "application/json"}],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"user_id\": {{userId}}, \"item\": \"Ноутбук\", \"amount\": 75000}"
+        },
+        "url": "http://127.0.0"
+      }
+    },
+    {
+      "name": "3. Ошибка при недоступности User Service",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "// Сценарий 2: Обработка ошибок (запускать при остановленном User Service)",
+              "pm.test(\"Возвращается 503 при недоступности сервиса пользователей\", function () {",
+              "    pm.response.to.have.status(503);",
+              "    var jsonData = pm.response.json();",
+              "    pm.expect(jsonData.detail).to.include(\"недоступен\");",
+              "});"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{"key": "Content-Type", "value": "application/json"}],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"user_id\": 1, \"item\": \"Телефон\", \"amount\": 30000}"
+        },
+        "url": "http://127.0.0"
+      }
+    }
+  ]
+}
